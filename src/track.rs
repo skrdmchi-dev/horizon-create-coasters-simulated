@@ -132,7 +132,7 @@ fn dist_sq(a: [f64; 3], b: [f64; 3]) -> f64 {
     dx * dx + dy * dy + dz * dz
 }
 
-fn compute_up(t: [f64; 3]) -> [f64; 3] {
+pub fn compute_up(t: [f64; 3]) -> [f64; 3] {
     // World up projected perpendicular to tangent
     let dot = t[1];
     let ux = -dot * t[0];
@@ -218,6 +218,11 @@ pub fn toggle_chain_lift(dim: &str, pos: [i32; 3]) -> Option<bool> {
         }
     }
     next
+}
+
+pub fn edges_in(dim: &str) -> Vec<TrackEdge> {
+    let s = lock();
+    s.edges.get(dim).cloned().unwrap_or_default()
 }
 
 pub fn nearest_sample(dim: &str, query: [f64; 3], max_dist: f64) -> Option<SplineSample> {

@@ -27,6 +27,19 @@ struct ActiveBalloon {
     balloon_body: u64,
     anchor: BalloonAnchor,
     tether_len: f64,
+    prev_tie: [f64; 3],
+    cur_tie: [f64; 3],
+    prev_anchor: [f64; 3],
+    cur_anchor: [f64; 3],
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct TetherRender {
+    pub prev_anchor: [f64; 3],
+    pub cur_anchor: [f64; 3],
+    pub prev_tie: [f64; 3],
+    pub cur_tie: [f64; 3],
+    pub tether_len: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -85,6 +98,15 @@ pub fn flush_spawns(host: &mut dyn ServerHost, dim: &str) {
             BlockUpdateFlags::CLIENTS | BlockUpdateFlags::NEIGHBORS,
         );
         if let Some(body_id) = bodies::assemble(host, &job.dim, &[job.spawn_cell]) {
+            let init_tie = [
+                job.spawn_cell[0] as f64 + 0.5,
+                job.spawn_cell[1] as f64 + 0.05,
+                job.spawn_cell[2] as f64 + 0.5,
+            ];
+            let init_anchor = match job.anchor {
+                BalloonAnchor::World(p) => p,
+                BalloonAnchor::Body { host_plot_pt, .. } => host_plot_pt,
+            };
             lock().active.insert(
                 body_id,
                 ActiveBalloon {
@@ -92,6 +114,10 @@ pub fn flush_spawns(host: &mut dyn ServerHost, dim: &str) {
                     balloon_body: body_id,
                     anchor: job.anchor,
                     tether_len: TETHER_RADIUS,
+                    prev_tie: init_tie,
+                    cur_tie: init_tie,
+                    prev_anchor: init_anchor,
+                    cur_anchor: init_anchor,
                 },
             );
             let at = [
@@ -102,6 +128,21 @@ pub fn flush_spawns(host: &mut dyn ServerHost, dim: &str) {
             pb::play_sound(host, job.level, "minecraft:block.wool.place", at, SoundSource::Blocks, 0.8, 1.3);
         }
     }
+}
+
+pub fn active_tethers(dim: &str) -> Vec<TetherRender> {
+    let s = lock();
+    s.active
+        .values()
+        .filter(|b| b.dim == dim)
+        .map(|b| TetherRender {
+            prev_anchor: b.prev_anchor,
+            cur_anchor: b.cur_anchor,
+            prev_tie: b.prev_tie,
+            cur_tie: b.cur_tie,
+            tether_len: b.tether_len,
+        })
+        .collect()
 }
 
 pub fn unregister(body_id: u64) {
@@ -121,6 +162,7 @@ pub fn physics_tick(_host: &mut dyn ServerHost, bodies: &mut Bodies<'_>) {
 
     let g = bodies.gravity();
     let mut defunct = Vec::new();
+    let mut updates: Vec<(u64, [f64; 3], [f64; 3])> = Vec::new();
 
     for b in list {
         let Some(balloon_com) = bodies.center_of_mass(b.balloon_body) else {
@@ -161,6 +203,7 @@ pub fn physics_tick(_host: &mut dyn ServerHost, bodies: &mut Bodies<'_>) {
 
         // Tie point at bottom of balloon
         let tie = [balloon_com[0], balloon_com[1] - 0.45, balloon_com[2]];
+        updates.push((b.balloon_body, tie, anchor_world));
         let dx = tie[0] - anchor_world[0];
         let dy = tie[1] - anchor_world[1];
         let dz = tie[2] - anchor_world[2];
@@ -192,8 +235,16 @@ pub fn physics_tick(_host: &mut dyn ServerHost, bodies: &mut Bodies<'_>) {
         }
     }
 
-    if !defunct.is_empty() {
+    if !defunct.is_empty() || !updates.is_empty() {
         let mut s = lock();
+        for (id, tie, anchor_w) in updates {
+            if let Some(entry) = s.active.get_mut(&id) {
+                entry.prev_tie = entry.cur_tie;
+                entry.cur_tie = tie;
+                entry.prev_anchor = entry.cur_anchor;
+                entry.cur_anchor = anchor_w;
+            }
+        }
         for id in defunct {
             s.active.remove(&id);
         }

@@ -3,6 +3,7 @@
 
 mod balloon;
 mod cart;
+mod render;
 mod track;
 
 use balloon::BalloonAnchor;
@@ -82,18 +83,7 @@ impl BlockPart for AnchorpointPart {
                                 }
                             }
                         }
-                        // Place coaster_track_material blocks along the 3D spline span
-                        if let Some(rail_id) = host.block_state_id("simulatedcoasters:coaster_track_material") {
-                            for cell in edge.rail_cells() {
-                                let is_air = level
-                                    .block_state(&*host, cell)
-                                    .and_then(|b| host.block_state_string(b))
-                                    .is_some_and(|s| s.starts_with("minecraft:air") || s.starts_with("minecraft:cave_air"));
-                                if is_air {
-                                    let _ = level.set_block(host, cell, rail_id, BlockUpdateFlags::CLIENTS | BlockUpdateFlags::NEIGHBORS);
-                                }
-                            }
-                        }
+                        // Smooth 3D tubular steel rails, spine, cross-ties & chain-lift are rendered along the Hermite spline!
                         consume_one(host, player, c.hand, &held);
                         pb::play_sound(host, level, "minecraft:block.iron_trapdoor.close", at, SoundSource::Blocks, 0.9, 1.2);
                         let _ = player.action_bar(host, Text::literal(format!("Connected coaster track ({:.1}m spline)", edge.length)));
@@ -203,6 +193,9 @@ impl BlockPart for RedBalloonBlockPart {
         let player = host.player(c.player)?;
         let level = player.entity().level(&*host)?;
         let at = [c.pos[0] as f64 + 0.5, c.pos[1] as f64 + 0.5, c.pos[2] as f64 + 0.5];
+        if let Some(bid) = pb::bodies::shown_body(c.pos) {
+            balloon::unregister(bid);
+        }
         if let Some(air) = host.block_state_id("minecraft:air") {
             let _ = level.set_block(host, c.pos, air, BlockUpdateFlags::CLIENTS | BlockUpdateFlags::NEIGHBORS);
         }
@@ -318,26 +311,19 @@ impl Hooks for SimulatedCoasters {
         cart::flush_spawns(host, &dim);
     }
 
+    fn submit_custom_geometry(&self, host: &dyn mod_api::ClientHost, e: &mut mod_api::SubmitCustomGeometryEvent<'_>) {
+        let dim = host
+            .local_player()
+            .and_then(|p| p.entity().level(host))
+            .and_then(|l| l.dimension().id(host))
+            .map(|id| id.as_str().to_owned())
+            .unwrap_or_else(|| "minecraft:overworld".to_owned());
+        render::draw_world(&dim, &mut *e.draw, e.view.camera, e.view.partial_tick);
+    }
+
     fn break_block(&self, host: &mut dyn ServerHost, event: &mut mod_api::BreakBlockEvent<'_>) -> mod_api::Flow {
         let dim = host.dimension().to_owned();
-        let removed = track::remove_edges_at(&dim, event.pos);
-        if !removed.is_empty() {
-            if let Some(level) = host.level(&dim) {
-                if let Some(air) = host.block_state_id("minecraft:air") {
-                    for edge in removed {
-                        for cell in edge.rail_cells() {
-                            let is_rail = level
-                                .block_state(&*host, cell)
-                                .and_then(|b| host.block_state_string(b))
-                                .is_some_and(|s| s.starts_with("simulatedcoasters:coaster_track_material"));
-                            if is_rail {
-                                let _ = level.set_block(host, cell, air, BlockUpdateFlags::CLIENTS | BlockUpdateFlags::NEIGHBORS);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        let _ = track::remove_edges_at(&dim, event.pos);
         mod_api::Flow::Continue
     }
 }
