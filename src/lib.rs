@@ -322,7 +322,9 @@ impl Hooks for SimulatedCoasters {
         let dim = host.dimension().to_owned();
         let removed = track::remove_edges_at(&dim, event.pos);
         if !removed.is_empty() {
-            if let Some(level) = host.player(event.player).and_then(|p| p.entity().level(&*host)) {
+            if let Some(level) = host.levels().into_iter().find(|l| {
+                l.dimension().id(&*host).is_some_and(|i| i.as_str() == dim)
+            }) {
                 if let Some(air) = host.block_state_id("minecraft:air") {
                     for edge in removed {
                         for cell in edge.rail_cells() {
