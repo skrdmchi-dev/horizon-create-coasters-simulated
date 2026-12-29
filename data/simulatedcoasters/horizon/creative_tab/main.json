@@ -1,7 +1,5 @@
 {
-  "title": {
-    "translate": "itemGroup.simulatedcoasters"
-  },
+  "title": "Create: Coasters Simulated",
   "icon": "simulatedcoasters:coaster_track",
   "items": [
     "simulatedcoasters:coaster_track",
