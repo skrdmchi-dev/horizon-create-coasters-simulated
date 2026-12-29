@@ -1,0 +1,100 @@
+{
+  "template": "minecraft:stone",
+  "properties": {
+    "hardness": 3.0,
+    "explosion_resistance": 6.0,
+    "sounds": "minecraft:netherite_block",
+    "occludes": false
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "down",
+        "up",
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "chain_lift_shaft": {
+      "type": "boolean"
+    },
+    "track_connected": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "facing": "up",
+    "chain_lift_shaft": "false",
+    "track_connected": "false"
+  },
+  "shapes": {
+    "properties": [
+      "facing"
+    ],
+    "values": {
+      "up": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.5,
+          1.0
+        ]
+      ],
+      "down": [
+        [
+          0.0,
+          0.5,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "north": [
+        [
+          0.0,
+          0.0,
+          0.5,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "south": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.5
+        ]
+      ],
+      "west": [
+        [
+          0.5,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "east": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          1.0,
+          1.0
+        ]
+      ]
+    }
+  }
+}

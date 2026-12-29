@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " W ",
+    "KIK",
+    "KHK"
+  ],
+  "key": {
+    "W": "#minecraft:wooden_slabs",
+    "K": "minecraft:dried_kelp",
+    "I": "create:industrial_iron_block",
+    "H": "create:shaft"
+  },
+  "result": {
+    "id": "simulatedcoasters:coaster_cart",
+    "count": 1
+  }
+}

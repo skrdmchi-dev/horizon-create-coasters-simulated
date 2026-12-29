@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "simulatedcoasters:coaster_anchorpoint",
+    "simulatedcoasters:coaster_cart",
+    "simulatedcoasters:coaster_track_material",
+    "simulatedcoasters:rivet"
+  ]
+}

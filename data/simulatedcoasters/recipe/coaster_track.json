@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "NIN",
+    " G ",
+    "NIN"
+  ],
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "I": "create:iron_sheet",
+    "G": "create:metal_girder"
+  },
+  "result": {
+    "id": "simulatedcoasters:coaster_track",
+    "count": 8
+  }
+}

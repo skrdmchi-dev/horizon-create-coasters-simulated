@@ -1,0 +1,40 @@
+{
+  "template": "minecraft:iron_block",
+  "item": false,
+  "pick_item": "simulatedcoasters:coaster_track",
+  "properties": {
+    "hardness": 0.8,
+    "explosion_resistance": 4.0,
+    "sounds": "minecraft:iron_block",
+    "occludes": false
+  },
+  "state_properties": {
+    "shape": {
+      "type": "enum",
+      "values": [
+        "zo"
+      ]
+    },
+    "turn": {
+      "type": "boolean"
+    },
+    "waterlogged": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "shape": "zo",
+    "turn": "false",
+    "waterlogged": "false"
+  },
+  "shapes": [
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.25,
+      1.0
+    ]
+  ]
+}

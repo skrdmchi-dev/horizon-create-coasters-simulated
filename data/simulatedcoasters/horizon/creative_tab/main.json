@@ -1,0 +1,13 @@
+{
+  "title": {
+    "translate": "itemGroup.simulatedcoasters"
+  },
+  "icon": "simulatedcoasters:coaster_track",
+  "items": [
+    "simulatedcoasters:coaster_track",
+    "simulatedcoasters:coaster_cart",
+    "simulatedcoasters:coaster_anchorpoint",
+    "simulatedcoasters:rivet",
+    "simulatedcoasters:red_balloon"
+  ]
+}

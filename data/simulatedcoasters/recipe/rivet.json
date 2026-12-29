@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P",
+    "N"
+  ],
+  "key": {
+    "P": "create:iron_sheet",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "simulatedcoasters:rivet",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "G",
+    "I"
+  ],
+  "key": {
+    "G": "create:metal_girder",
+    "I": "create:industrial_iron_block"
+  },
+  "result": {
+    "id": "simulatedcoasters:coaster_anchorpoint",
+    "count": 2
+  }
+}

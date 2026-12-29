@@ -1,0 +1,12 @@
+[package]
+name = "mod-simulatedcoasters"
+version = "0.1.6"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+physblock = { package = "mod-physblock", path = "../physblock" }
