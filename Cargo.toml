@@ -9,4 +9,3 @@ crate-type = ["rlib"]
 
 [dependencies]
 horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
-physblock = { package = "mod-physblock", path = "../physblock" }
