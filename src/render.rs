@@ -147,7 +147,9 @@ pub fn draw_world(dim: &str, draw: &mut dyn WorldDrawContext, camera: [f64; 3], 
     }
     let edges = track::edges_in(dim);
     let tethers = balloon::active_tethers(dim);
-    if edges.is_empty() && tethers.is_empty() {
+    let couplings = crate::cart::active_couplings(dim);
+    let pending = track::all_pending_in(dim);
+    if edges.is_empty() && tethers.is_empty() && couplings.is_empty() && pending.is_empty() {
         return;
     }
 
@@ -178,6 +180,20 @@ pub fn draw_world(dim: &str, draw: &mut dyn WorldDrawContext, camera: [f64; 3], 
             continue;
         }
 
+        let rail_rgb = edge.tint_rgb.unwrap_or(RAIL_RGB);
+        let spine_rgb = edge.tint_rgb.map(|c| {
+            let r = (((c >> 16) & 0xFF) * 55 / 100) & 0xFF;
+            let g = (((c >> 8) & 0xFF) * 58 / 100) & 0xFF;
+            let b = ((c & 0xFF) * 65 / 100) & 0xFF;
+            (r << 16) | (g << 8) | b
+        }).unwrap_or(SPINE_RGB);
+        let tie_rgb = edge.tint_rgb.map(|c| {
+            let r = (((c >> 16) & 0xFF) * 70 / 100) & 0xFF;
+            let g = (((c >> 8) & 0xFF) * 72 / 100) & 0xFF;
+            let b = ((c & 0xFF) * 78 / 100) & 0xFF;
+            (r << 16) | (g << 8) | b
+        }).unwrap_or(TIE_RGB);
+
         let segs = (edge.length * 1.4).ceil().clamp(10.0, 44.0) as usize;
         let mut pts = Vec::with_capacity(segs + 1);
         let mut ups = Vec::with_capacity(segs + 1);
@@ -186,7 +202,7 @@ pub fn draw_world(dim: &str, draw: &mut dyn WorldDrawContext, camera: [f64; 3], 
         for i in 0..=segs {
             let t = i as f64 / segs as f64;
             let (p, tan) = edge.eval(t);
-            let up = track::compute_up(tan);
+            let up = edge.eval_up(t, tan);
             let right = normalize(cross(tan, up));
             pts.push(p);
             ups.push(up);
@@ -203,7 +219,6 @@ pub fn draw_world(dim: &str, draw: &mut dyn WorldDrawContext, camera: [f64; 3], 
             let r_mid = normalize(add(r0, r1));
             let u_mid = normalize(add(u0, u1));
 
-            // Slight overlap (1%) eliminates tiny cracks on tight curves
             let left0 = add(sub(p0, scale(r0, RAIL_HALF_GAUGE)), scale(u0, RAIL_Y_OFF));
             let left1 = add(sub(p1, scale(r1, RAIL_HALF_GAUGE)), scale(u1, RAIL_Y_OFF));
             let right0 = add(add(p0, scale(r0, RAIL_HALF_GAUGE)), scale(u0, RAIL_Y_OFF));
@@ -211,13 +226,10 @@ pub fn draw_world(dim: &str, draw: &mut dyn WorldDrawContext, camera: [f64; 3], 
             let spine0 = add(p0, scale(u0, SPINE_Y_OFF));
             let spine1 = add(p1, scale(u1, SPINE_Y_OFF));
 
-            // Left & right tubular rails
-            push_beam(&mut out, room, camera, left0, left1, r_mid, u_mid, 0.055, 0.055, RAIL_RGB, false);
-            push_beam(&mut out, room, camera, right0, right1, r_mid, u_mid, 0.055, 0.055, RAIL_RGB, false);
-            // Central structural spine girder
-            push_beam(&mut out, room, camera, spine0, spine1, r_mid, u_mid, 0.085, 0.085, SPINE_RGB, false);
+            push_beam(&mut out, room, camera, left0, left1, r_mid, u_mid, 0.055, 0.055, rail_rgb, false);
+            push_beam(&mut out, room, camera, right0, right1, r_mid, u_mid, 0.055, 0.055, rail_rgb, false);
+            push_beam(&mut out, room, camera, spine0, spine1, r_mid, u_mid, 0.085, 0.085, spine_rgb, false);
 
-            // Chain lift golden strip down centerline when enabled
             if edge.chain_lift {
                 let c0 = add(p0, scale(u0, 0.04));
                 let c1 = add(p1, scale(u1, 0.04));
@@ -226,22 +238,35 @@ pub fn draw_world(dim: &str, draw: &mut dyn WorldDrawContext, camera: [f64; 3], 
             }
         }
 
-        // Cross-ties + vertical spine struts spaced ~0.95m along the spline
         let ties = (edge.length / 0.95).floor().clamp(2.0, 48.0) as usize;
         for i in 1..ties {
             let t = i as f64 / ties as f64;
             let (p, tan) = edge.eval(t);
-            let up = track::compute_up(tan);
+            let up = edge.eval_up(t, tan);
             let right = normalize(cross(tan, up));
 
             let tie_l = add(sub(p, scale(right, RAIL_HALF_GAUGE + 0.04)), scale(up, -0.02));
             let tie_r = add(add(p, scale(right, RAIL_HALF_GAUGE + 0.04)), scale(up, -0.02));
-            push_beam(&mut out, room, camera, tie_l, tie_r, tan, up, 0.045, 0.04, TIE_RGB, true);
+            push_beam(&mut out, room, camera, tie_l, tie_r, tan, up, 0.045, 0.04, tie_rgb, true);
 
             let strut_bot = add(p, scale(up, SPINE_Y_OFF));
             let strut_top = add(p, scale(up, -0.02));
-            push_beam(&mut out, room, camera, strut_bot, strut_top, right, tan, 0.045, 0.045, SPINE_RGB, false);
+            push_beam(&mut out, room, camera, strut_bot, strut_top, right, tan, 0.045, 0.045, spine_rgb, false);
         }
+    }
+
+    // 1b. Glowing cyan beacon ring above selected pending anchorpoint(s)
+    for ap in &pending {
+        let base = [ap[0] as f64 + 0.5, ap[1] as f64 + 0.85, ap[2] as f64 + 0.5];
+        let top = [base[0], base[1] + 0.65, base[2]];
+        let (u, v) = segment_frame(base, top);
+        push_beam(&mut out, room, camera, base, top, u, v, 0.055, 0.055, 0x4CE8FF, true);
+    }
+
+    // 1c. Iron coupling rods between linked coaster carts
+    for (ca, cb) in &couplings {
+        let (u, v) = segment_frame(*ca, *cb);
+        push_beam(&mut out, room, camera, *ca, *cb, u, v, 0.05, 0.05, 0x5C6470, true);
     }
 
     // 2. Buoyant Red Balloon tether ropes (catenary cream-white rope + brass collars)
