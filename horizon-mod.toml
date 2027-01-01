@@ -1,6 +1,6 @@
 id = "simulatedcoasters"
 name = "Create: Coasters Simulated"
-version = "0.1.6"
+version = "0.1.7"
 description = "Physics-driven rollercoasters, 3D spline tracks, chain lifts, rivets, and buoyant tethered balloons for Horizon + physblock."
 authors = ["silvergold (original)", "Create Rustified contributors (Horizon port)"]
 license = "MIT"
@@ -21,5 +21,5 @@ take = ["assets/simulatedcoasters"]
 
 [native]
 game = "26.4.1"
-horizon = "a397caeaceaf33013856fcc42e439022effa5edb"
+horizon = "0632bb989214233e82dcd837950a521c15d97d02"
 mixins = "4b21053b491513f3991272cca1898e39889de06c"
